@@ -371,9 +371,9 @@ public class HttpIT extends TestSuiteBase implements TestResource {
         Assertions.assertEquals(0, execResult23.getExitCode());
 
         // ragged json_path results padded to the longest path (missing-field-null mode)
-        Container.ExecResult execResult24 =
+        Container.ExecResult raggedJsonPathResult =
                 container.executeJob("/http_ragged_jsonpath_to_assert.conf");
-        Assertions.assertEquals(0, execResult24.getExitCode());
+        Assertions.assertEquals(0, raggedJsonPathResult.getExitCode());
     }
 
     /**
