@@ -156,6 +156,10 @@ Response fields:
 | `jobDag` | DAG structure |
 | `metrics` | Source/sink throughput counters |
 
+When a terminal response has no finish timestamp, the Engine UI keeps the last terminal state and
+tries up to three refreshes at five-second intervals for the recorded duration. Temporary request
+errors or stale responses count as attempts. The duration stays blank if the finish time is unavailable.
+
 ### 3.2 Query all running jobs
 
 ```bash

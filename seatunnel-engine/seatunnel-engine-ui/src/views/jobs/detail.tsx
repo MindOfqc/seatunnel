@@ -113,8 +113,10 @@ export default defineComponent({
         if (
           archiveRefresh > 0 &&
           (res.found === false || !res.jobStatus || !isTerminalState(res.jobStatus))
-        )
+        ) {
+          scheduleArchiveRefresh(archiveRefresh)
           return
+        }
         if (res.found === false) {
           missing.value = true
           loadError.value = ''
@@ -156,11 +158,7 @@ export default defineComponent({
             createdAt !== undefined && finishedAt !== undefined
               ? getRemainTime(Math.abs(finishedAt - createdAt))
               : ''
-          // A live job can report a terminal status just before its finish time is archived.
-          // Use bounded refreshes so older servers without a finish time don't poll forever.
-          if (finishedAt === undefined && archiveRefresh < MAX_ARCHIVE_REFRESHES) {
-            fetchTimer = setTimeout(() => void fetch(archiveRefresh + 1), 5000)
-          }
+          if (finishedAt === undefined) scheduleArchiveRefresh(archiveRefresh)
           return
         }
         if (createdAt !== undefined) {
@@ -173,7 +171,11 @@ export default defineComponent({
           }, 1000)
         }
       } catch (e) {
-        if (disposed || archiveRefresh > 0) return
+        if (disposed) return
+        if (archiveRefresh > 0) {
+          scheduleArchiveRefresh(archiveRefresh)
+          return
+        }
         const error = e instanceof Error ? e.message : String(e)
         clearInterval(timer)
         clearTimeout(fetchTimer)
@@ -188,6 +190,13 @@ export default defineComponent({
           message.warning(t('detail.loadError.refresh', { jobId, error }))
         }
         fetchTimer = setTimeout(fetch, 5000)
+      }
+    }
+
+    // Keep the last terminal response visible while waiting for its recorded finish time.
+    const scheduleArchiveRefresh = (attempts: number) => {
+      if (attempts < MAX_ARCHIVE_REFRESHES) {
+        fetchTimer = setTimeout(() => void fetch(attempts + 1), 5000)
       }
     }
 

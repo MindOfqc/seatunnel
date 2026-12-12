@@ -327,6 +327,52 @@ describe('detail', () => {
     }
   )
 
+  test.each(['request error', 'missing', 'status-less', 'running'] as const)(
+    'recovers the archived finish time after a %s refresh',
+    async (failure) => {
+      vi.useFakeTimers()
+      const createdAt = new Date(2026, 4, 21, 12, 0, 0).getTime()
+      const terminalJob = {
+        jobId: '123456789',
+        jobName: 'Pending archive',
+        jobStatus: 'FINISHED',
+        createTimeMillis: createdAt,
+        metrics: {},
+        jobDag: { jobId: '123456789', pipelineEdges: {}, vertexInfoMap: [] },
+        pluginJarsUrls: []
+      } as unknown as Job
+      const archivedJob = { ...terminalJob, finishTimeMillis: createdAt + 65_000 }
+      const refresh = vi.mocked(getJobInfo).mockReset().mockResolvedValueOnce(terminalJob)
+      if (failure === 'request error') {
+        refresh.mockRejectedValueOnce(new Error('archive temporarily unavailable'))
+      } else {
+        refresh.mockResolvedValueOnce({
+          ...terminalJob,
+          found: failure === 'missing' ? false : undefined,
+          jobStatus: failure === 'status-less' ? undefined : 'RUNNING'
+        } as Job)
+      }
+      refresh.mockResolvedValue(archivedJob)
+
+      const wrapper = mount(detail, { global: { plugins: [i18n, createPinia()] } })
+      try {
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(5000)
+        expect(getJobInfo).toHaveBeenCalledTimes(2)
+        expect(wrapper.get('[data-testid="job-duration"]').text()).toBe('')
+
+        await vi.advanceTimersByTimeAsync(5000)
+        expect(getJobInfo).toHaveBeenCalledTimes(3)
+        expect(wrapper.get('[data-testid="job-duration"]').text()).toBe('1m 5s')
+
+        await vi.advanceTimersByTimeAsync(20_000)
+        expect(getJobInfo).toHaveBeenCalledTimes(3)
+      } finally {
+        wrapper.unmount()
+      }
+    }
+  )
+
   test('does not guess a duration or keep polling when a terminal job never reports its finish', async () => {
     vi.useFakeTimers()
     vi.mocked(getJobInfo)
