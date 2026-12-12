@@ -249,10 +249,8 @@ class JobInfoServiceNullSafetyTest {
 
         Assertions.assertEquals(
                 JobStatus.FINISHED.name(), result.getString(RestConstant.JOB_STATUS, null));
-        Assertions.assertEquals(
-                65_000L, result.get(RestConstant.FINISH_TIME_MILLIS).asLong());
-        Assertions.assertFalse(
-                result.getString(RestConstant.FINISH_TIME, "").isEmpty());
+        Assertions.assertEquals(65_000L, result.get(RestConstant.FINISH_TIME_MILLIS).asLong());
+        Assertions.assertFalse(result.getString(RestConstant.FINISH_TIME, "").isEmpty());
         Assertions.assertNull(result.get(RestConstant.FOUND));
     }
 
